@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hygiene's Usernames</title>
+    <style>
+        /* Base Styles (Mostly Unchanged) */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f9;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        h2 {
+            color: #1a73e8;
+            text-align: center;
+        }
+        input[type="text"], input[type="password"], button {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            width: calc(100% - 22px);
+            box-sizing: border-box;
+        }
+        .login-panel {
+            text-align: center;
+            padding: 30px;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .access-buttons button {
+            width: 48%; 
+            margin: 1%;
+            display: inline-block;
+        }
+
+        /* Functional Button Styles */
+        .add-button {
+            background-color: #1a73e8;
+            color: white;
+            cursor: pointer;
+            border: none;
+            transition: background-color 0.3s;
+        }
+        .add-button:hover {
+            background-color: #1565c0;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 4px;
+        }
+        li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            background-color: #ffffff;
+            font-weight: 500;
+            color: #333;
+            cursor: pointer; 
+            transition: background-color 0.1s;
+            user-select: text; 
+        }
+        
+        li:hover {
+            background-color: #e9ecef;
+        }
+
+        li.guest-view {
+            background-color: #ffffff; 
+        }
+        
+        li:last-child {
+            border-bottom: none;
+        }
+        .remove-btn {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 3px 7px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            width: auto;
+            margin-left: 10px;
+            flex-shrink: 0;
+            /* Admin role will make this visible/functional */
+        }
+        .remove-btn:hover {
+            background-color: #c82333;
+        }
+        .name-text {
+            flex-grow: 1;
+        }
+        /* Style for disabled buttons/fields */
+        .disabled-ui, .disabled-ui:hover {
+            opacity: 0.5;
+            cursor: not-allowed !important;
+            pointer-events: none;
+        }
+        #feedbackMessage {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #28a745;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 8px;
+            z-index: 1000;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            font-weight: bold;
+        }
+        .security-note {
+            font-size: 0.8em;
+            color: #dc3545;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body onload="showLogin()">
+
+<div class="container">
+    <h2>Hygiene roblox usernames made by: Steve</h2>
+    
+    <div id="loginPanel" class="login-panel">
+        <p>Choose your access level:</p>
+        <input type="password" id="adminPassword" placeholder="Enter Admin Password">
+        <div class="access-buttons">
+            <button onclick="loginAdmin()">Admin Login</button>
+            <button onclick="loginGuest()" style="background-color: #6c757d;">Guest View</button>
+        </div>
+        <p class="security-note">**WARNING: This code is client-side. The password and PIN are visible in the source code.**</p>
+    </div> <div id="appPanel" style="display: none;">
+        <p><strong id="userRoleDisplay">You are logged in as: </strong></p>
+        <hr>
+
+        <div id="adminControls">
+            <p><strong>Add New Name:</strong></p>
+            <input type="text" id="nameInput" placeholder="Enter a name to save">
+            <button onclick="addName()" class="add-button">Add Name & Save</button>
+            <hr>
+        </div>
+
+        <p><strong>Search Saved Names:</strong></p>
+        <input type="text" id="searchInput" onkeyup="searchNames()" placeholder="Start typing to search...">
+
+        <p><strong>Saved Names List:</strong></p>
+        <ul id="nameList">
+            </ul>
+        <button onclick="showLogin()" style="background-color: #dc3545; width: 100%; margin-top: 20px;">Logout</button>
+    </div>
+</div>
+
+<div id="feedbackMessage">Copied!</div>
+
+<script>
+    // ⚠️ Security Note: This is your hardcoded password and PIN.
+    const ADMIN_PASSWORD = "steve0602@@@"; 
+    const ADMIN_PIN = "0602"; 
+    const STORAGE_KEY = 'geminiSavedNames';
+    
+    // UI elements (omitted for brevity)
+    const loginPanel = document.getElementById('loginPanel');
+    const appPanel = document.getElementById('appPanel');
+    const userRoleDisplay = document.getElementById('userRoleDisplay');
+    const adminControls = document.getElementById('adminControls');
+    const nameInput = document.getElementById('nameInput');
+    const searchInput = document.getElementById('searchInput');
+    const nameList = document.getElementById('nameList');
+    const feedbackMessage = document.getElementById('feedbackMessage');
+    
+    let currentUserRole = 'guest';
+
+    // --- ACCESS CONTROL FUNCTIONS ---
+
+    function showLogin() {
+        loginPanel.style.display = 'block';
+        appPanel.style.display = 'none';
+        document.getElementById('adminPassword').value = '';
+        searchInput.value = '';
+    }
+
+    function loginAdmin() {
+        const password = document.getElementById('adminPassword').value;
+        if (password === ADMIN_PASSWORD) {
+            // Step 2: Prompt for PIN after correct password
+            const pin = prompt("Admin Password correct. Please enter your PIN!");
+            
+            if (pin === ADMIN_PIN) {
+                setupApp('Admin');
+            } else if (pin !== null) {
+                // Only show alert if user didn't hit cancel
+                alert("Incorrect PIN.");
+            }
+        } else {
+            alert("Incorrect password.");
+        }
+    }
+
+    function loginGuest() {
+        setupApp('Guest');
+    }
+
+    function setupApp(role) {
+        currentUserRole = role;
+        loginPanel.style.display = 'none';
+        appPanel.style.display = 'block';
+        userRoleDisplay.innerHTML = `You are logged in as: <strong>${role}</strong>`;
+
+        if (role === 'Guest') {
+            adminControls.classList.add('disabled-ui');
+        } else {
+            adminControls.classList.remove('disabled-ui');
+        }
+
+        loadNames();
+    }
+
+    // --- CORE APP LOGIC ---
+
+    function getSavedNames() {
+        const savedData = localStorage.getItem(STORAGE_KEY);
+        // Fallback data containing the final, de-duplicated list of 89 names
+        const initialNames = [
+            // Group 1: Core Staff
+            "electricelle", "omii20100", "Giovannni909", "theangelvibes...", "Da_arianne", "bonjour7858", "JustEllie13", 
+            "loloyein123", "dlalects", "Xxyourlocaltori...", "Lynxa7", "stolethemarsh...", "ciaccia2345", 
+            "ciambellijna", "Jabimcdo09", "Xx_Isla31", "BearyAneta3", "RobloxGamer3...", "pwrctties", 
+            "Eclipsefeltstars", "Betswillgetyou", "MelisaGamingXx", "Stevethegamer...", "Emmeloohoo22", 
+            "mialivvy_ive23", "The_bestever1...", "Nannyplumslate", "Tifyfuytctuycuy...", "Lilbro_cd", 
+            "Lyonmat1", "FireStorm751", "lysmiy", "xalyssaa08", "icedvteaaaxx", "xJoueur_Altox", 
+            "Minecraftcree...", "princessmom2...", "princessssharp", "awetums", "Brandyrnlx", 
+            "Aprilmoneypar...", "Grace080515", "XxcxtePanda1...", "smallgoodola", "maqisvn", 
+            "BobTheBest_r", "Schnok1983", "luvKaedyn", "brvydens", "brie1108", "Oksigmano", 
+            "1uvlilyxx", "boredsky4700...", "trdeewrerwrds", "CaptinOfRoblo...", "cutiehart12345...", 
+            "brar445", 
+            // Group 2: New Unique Usernames
+            "Peppapigigis_th...", "adamsgrove", "GlaringxMoonli...", "wiamhaddouti7", "H34rts4Arush13", "Person_Rand0...", 
+            "GSD_BK", "Wedonttalkabi", "iS4NTA", "kyleeisamazin...", "hei200101", "scxwr0p", 
+            "adulkalolbestiil...", "billixzire", "acvdrots", "defnotamiraaaa", "5b5a5c", "a15ha_5", 
+            "Edentictocker", "chocolate3210...", "BrookeHygien...", "rasberrylunagirl", "Radek2315", 
+            "charliczoj", "SxmplyXZachX", "imposter675",
+            // Group 3: Placeholder Data
+            "Test", "S", "Steve"
+        ];
+        
+        // If there's no saved data, initialize with the full, final list
+        if (!savedData) {
+            saveNames(initialNames);
+            return initialNames;
+        }
+        return JSON.parse(savedData);
+    }
+
+    function saveNames(namesArray) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(namesArray));
+    }
+
+    function removeName(nameToRemove) {
+        if (currentUserRole !== 'Admin') return;
+        
+        let names = getSavedNames();
+        const index = names.indexOf(nameToRemove);
+
+        if (index > -1) {
+            names.splice(index, 1);
+            saveNames(names);
+            renderNames(names);
+        }
+    }
+
+    async function copySingleName(text) {
+        try {
+            await navigator.clipboard.writeText(text);
+            feedbackMessage.textContent = `'${text}' copied!`;
+            feedbackMessage.style.display = 'block';
+            setTimeout(() => { feedbackMessage.style.display = 'none'; }, 1200); 
+        } catch (err) {
+            console.error('Failed to copy text: ', err);
+            alert('Error: Unable to copy to clipboard.');
+        }
+    }
+
+    function renderNames(namesArray) {
+        nameList.innerHTML = '';
+        const reversedNames = [...namesArray].reverse();
+
+        reversedNames.forEach(name => {
+            const listItem = document.createElement('li');
+            
+            const nameText = document.createElement('span');
+            nameText.className = 'name-text';
+            nameText.textContent = name;
+            
+            if (currentUserRole === 'Guest') {
+                 listItem.classList.add('guest-view');
+            }
+            
+            // ATTACH COPY FUNCTION FOR EVERYONE
+            nameText.addEventListener('click', (event) => {
+                event.stopPropagation(); 
+                copySingleName(name);
+            });
+
+            // Create and attach remove button (only visible/functional for Admin)
+            const removeButton = document.createElement('button');
+            removeButton.textContent = 'Remove';
+            removeButton.className = 'remove-btn';
+            
+            if (currentUserRole === 'Admin') {
+                removeButton.style.display = 'inline-block'; // Show for Admin
+                removeButton.addEventListener('click', (event) => {
+                    event.stopPropagation(); 
+                    removeName(name);
+                });
+            } else {
+                removeButton.style.display = 'none'; // Hide for Guest
+            }
+
+            listItem.appendChild(nameText);
+            listItem.appendChild(removeButton);
+            nameList.appendChild(listItem); 
+        });
+    }
+
+    function loadNames() {
+        const names = getSavedNames();
+        renderNames(names);
+    }
+
+    function addName() {
+        if (currentUserRole !== 'Admin') return;
+        
+        const newName = nameInput.value.trim();
+        if (newName === "") {
+            alert("Please enter a name before adding.");
+            return;
+        }
+
+        const names = getSavedNames();
+        // Check for duplication before adding
+        if (names.includes(newName)) {
+            alert("This name is already in the list!");
+            return;
+        }
+
+        names.push(newName);
+        saveNames(names);
+        renderNames(names); 
+        
+        nameInput.value = "";
+    }
+
+    // Search function remains accessible to everyone
+    function searchNames() {
+        const filter = searchInput.value.toUpperCase();
+        const li = nameList.getElementsByTagName('li');
+        for (let i = 0; i < li.length; i++) {
+            const nameElement = li[i].querySelector('.name-text');
+            const name = nameElement.textContent || nameElement.innerText;
+            if (name.toUpperCase().indexOf(filter) > -1) {
+                li[i].style.display = 'flex';
+            } else {
+                li[i].style.display = 'none';
+            }
+        }
+    }
+
+    // Listeners for 'Enter' key press
+    document.getElementById('adminPassword').addEventListener("keyup", function(event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            loginAdmin();
+        }
+    });
+    nameInput.addEventListener("keyup", function(event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            addName();
+        }
+    });
+
+</script>
+
+</body>
+</html>
